@@ -1,0 +1,84 @@
+package com.tomatolive.common;
+
+import com.tomatolive.common.ErrorResponse.FieldIssue;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler
+    ResponseEntity<Object> handle(ApiException ex) {
+        return ResponseEntity.status(ex.status())
+                .body(ErrorResponse.of(ex.code(), ex.getMessage(), ex.details()));
+    }
+
+    @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
+    ResponseEntity<Object> handleDatabaseDown(Exception ex) {
+        log.error("Database unavailable", ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ErrorResponse.of("SERVICE_UNAVAILABLE", "Temporarily unavailable, please retry"));
+    }
+
+    @ExceptionHandler
+    void handleAccessDenied(AccessDeniedException ex) {
+        throw ex;
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> handleUnexpected(Exception ex) {
+        log.error("Unhandled exception", ex);
+        return ResponseEntity.internalServerError()
+                .body(ErrorResponse.of("INTERNAL_ERROR", "Something went wrong"));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<FieldIssue> details = ex.getFieldErrors().stream()
+                .map(error -> new FieldIssue(toSnakeCase(error.getField()), error.getDefaultMessage()))
+                .toList();
+        return ResponseEntity.badRequest()
+                .body(ErrorResponse.of("VALIDATION_FAILED", "Request validation failed", details));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.badRequest()
+                .body(ErrorResponse.of("MALFORMED_REQUEST", "Body is missing, is not valid JSON, or has a wrong type"));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.status(status).headers(headers).body(forStatus(status.value()));
+    }
+
+    static ErrorResponse forStatus(int value) {
+        HttpStatus status = HttpStatus.resolve(value);
+        return status == null || status.is5xxServerError()
+                ? ErrorResponse.of("INTERNAL_ERROR", "Something went wrong")
+                : ErrorResponse.of(status.name(), status.getReasonPhrase());
+    }
+
+    private static String toSnakeCase(String field) {
+        return field.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase();
+    }
+}
