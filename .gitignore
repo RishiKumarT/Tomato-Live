@@ -1,0 +1,12 @@
+*.md
+!/README.md
+!/ARCHITECTURE.md
+
+.env
+.env.*
+!.env.example
+
+target/
+.idea/
+.vscode/
+*.iml
