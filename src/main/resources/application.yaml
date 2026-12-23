@@ -24,6 +24,8 @@ spring:
         jdbc.batch_size: 100
   jackson:
     property-naming-strategy: SNAKE_CASE
+    deserialization:
+      accept-float-as-int: false
 
 server:
   port: ${PORT:8080}
