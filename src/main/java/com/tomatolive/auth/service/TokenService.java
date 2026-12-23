@@ -1,5 +1,8 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.service;
 
+import com.tomatolive.auth.config.JwtProperties;
+import com.tomatolive.auth.model.Actor;
+import com.tomatolive.auth.model.User;
 import java.time.Instant;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -9,10 +12,9 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 @Service
-class TokenService {
+public class TokenService {
 
-    static final String ISSUER = "tomato-live";
-    static final String ROLE_CLAIM = "role";
+    public static final String ISSUER = "tomato-live";
 
     private final JwtEncoder encoder;
     private final JwtProperties properties;
@@ -22,12 +24,12 @@ class TokenService {
         this.properties = properties;
     }
 
-    String issue(User user) {
+    public String issue(User user) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .subject(user.getId().toString())
-                .claim(ROLE_CLAIM, user.getRole().name())
+                .claim(Actor.ROLE_CLAIM, user.getRole().name())
                 .issuedAt(now)
                 .expiresAt(now.plus(properties.ttl()))
                 .build();

@@ -36,6 +36,10 @@ flowchart LR
 | `support` | LLM client, tools, delay reasons |
 | `common` | errors, config |
 
+Features come first, so each module stays in one place. Inside a module, classes
+are grouped by layer: `controller`, `service`, `repository`, `model`, `dto` and,
+where needed, `config`. `common` is small, so it has no layers.
+
 ## Data model
 
 ```mermaid

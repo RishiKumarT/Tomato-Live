@@ -1,5 +1,8 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.service;
 
+import com.tomatolive.auth.model.Role;
+import com.tomatolive.auth.model.User;
+import com.tomatolive.auth.repository.UserRepository;
 import com.tomatolive.common.ApiException;
 import com.tomatolive.common.GeoPoint;
 import java.nio.charset.StandardCharsets;
@@ -10,7 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
-class AuthService {
+public class AuthService {
 
     private static final int BCRYPT_MAX_BYTES = 72;
 
@@ -26,15 +29,15 @@ class AuthService {
         this.unusedHash = passwords.encode("no account has this password");
     }
 
-    User registerCustomer(String name, String email, String password) {
+    public User registerCustomer(String name, String email, String password) {
         return accounts.createUser(Role.CUSTOMER, name, normalize(email), hash(password));
     }
 
-    User createRestaurant(String name, String email, String password, GeoPoint location) {
+    public User createRestaurant(String name, String email, String password, GeoPoint location) {
         return accounts.createRestaurant(name, normalize(email), hash(password), location);
     }
 
-    User createRider(String name, String email, String password, int capacity) {
+    public User createRider(String name, String email, String password, int capacity) {
         return accounts.createRider(name, normalize(email), hash(password), capacity);
     }
 
@@ -44,7 +47,7 @@ class AuthService {
         }
     }
 
-    User login(String email, String password) {
+    public User login(String email, String password) {
         Optional<User> user = users.findByEmail(normalize(email));
         boolean matches = passwords.matches(password, user.map(User::getPasswordHash).orElse(unusedHash));
         return user.filter(u -> matches).orElseThrow(() ->

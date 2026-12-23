@@ -1,4 +1,4 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.service;
 
 import com.tomatolive.common.ApiException;
 import org.slf4j.Logger;

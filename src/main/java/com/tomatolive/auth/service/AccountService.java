@@ -1,5 +1,10 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.service;
 
+import com.tomatolive.auth.model.Restaurant;
+import com.tomatolive.auth.model.Rider;
+import com.tomatolive.auth.model.Role;
+import com.tomatolive.auth.model.User;
+import com.tomatolive.auth.repository.UserRepository;
 import com.tomatolive.common.ApiException;
 import com.tomatolive.common.GeoPoint;
 import jakarta.persistence.EntityManager;
@@ -11,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class AccountService {
+public class AccountService {
 
     private final UserRepository users;
     private final EntityManager entityManager;
@@ -22,7 +27,7 @@ class AccountService {
     }
 
     @Transactional
-    User createUser(Role role, String name, String email, String passwordHash) {
+    public User createUser(Role role, String name, String email, String passwordHash) {
         try {
             return users.saveAndFlush(new User(role, name, email, passwordHash));
         } catch (DataIntegrityViolationException ex) {
@@ -31,21 +36,21 @@ class AccountService {
     }
 
     @Transactional
-    User createRestaurant(String name, String email, String passwordHash, GeoPoint location) {
+    public User createRestaurant(String name, String email, String passwordHash, GeoPoint location) {
         User user = createUser(Role.RESTAURANT, name, email, passwordHash);
         entityManager.persist(new Restaurant(user.getId(), location));
         return user;
     }
 
     @Transactional
-    User createRider(String name, String email, String passwordHash, int capacity) {
+    public User createRider(String name, String email, String passwordHash, int capacity) {
         User user = createUser(Role.RIDER, name, email, passwordHash);
         entityManager.persist(new Rider(user.getId(), capacity));
         return user;
     }
 
     @Transactional
-    EvalActors createEvalActors(int riders, int restaurants, int customers, GeoPoint near, int riderCapacity) {
+    public EvalActors createEvalActors(int riders, int restaurants, int customers, GeoPoint near, int riderCapacity) {
         EvalActors actors = new EvalActors(
                 tokenOnlyUsers(Role.RIDER, riders),
                 tokenOnlyUsers(Role.RESTAURANT, restaurants),
@@ -62,6 +67,6 @@ class AccountService {
                 .toList());
     }
 
-    record EvalActors(List<User> riders, List<User> restaurants, List<User> customers) {
+    public record EvalActors(List<User> riders, List<User> restaurants, List<User> customers) {
     }
 }

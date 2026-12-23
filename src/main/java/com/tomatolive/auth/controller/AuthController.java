@@ -1,13 +1,15 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.controller;
 
+import com.tomatolive.auth.dto.LoginRequest;
+import com.tomatolive.auth.dto.RegisterRequest;
+import com.tomatolive.auth.dto.SessionResponse;
+import com.tomatolive.auth.model.User;
+import com.tomatolive.auth.service.AuthService;
+import com.tomatolive.auth.service.TokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,18 +29,6 @@ class AuthController {
     AuthController(AuthService auth, TokenService tokens) {
         this.auth = auth;
         this.tokens = tokens;
-    }
-
-    record RegisterRequest(
-            @NotBlank @Size(max = 100) String name,
-            @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank @Size(min = 8, max = 72) String password) {
-    }
-
-    record LoginRequest(@NotBlank String email, @NotBlank String password) {
-    }
-
-    record SessionResponse(UUID id, Role role, String token) {
     }
 
     @Operation(summary = "Register a customer")

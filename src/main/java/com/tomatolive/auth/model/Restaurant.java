@@ -1,4 +1,4 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.model;
 
 import com.tomatolive.common.GeoPoint;
 import jakarta.persistence.Entity;
@@ -19,7 +19,7 @@ public class Restaurant {
     protected Restaurant() {
     }
 
-    Restaurant(UUID userId, GeoPoint location) {
+    public Restaurant(UUID userId, GeoPoint location) {
         this.userId = userId;
         this.lat = location.lat();
         this.lng = location.lng();

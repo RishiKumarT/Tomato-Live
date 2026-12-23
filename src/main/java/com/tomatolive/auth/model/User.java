@@ -1,4 +1,4 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -29,7 +29,7 @@ public class User {
     protected User() {
     }
 
-    User(Role role, String name, String email, String passwordHash) {
+    public User(Role role, String name, String email, String passwordHash) {
         this.role = role;
         this.name = name;
         this.email = email;
@@ -45,7 +45,7 @@ public class User {
         return role;
     }
 
-    String getPasswordHash() {
+    public String getPasswordHash() {
         return passwordHash;
     }
 }

@@ -1,6 +1,9 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.tomatolive.auth.model.Actor;
+import com.tomatolive.auth.model.Role;
+import com.tomatolive.auth.service.TokenService;
 import com.tomatolive.common.ErrorResponse;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
@@ -61,6 +64,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/eval/actors").permitAll()
                         .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
+                        .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(Role.CUSTOMER.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter()))
@@ -72,7 +76,7 @@ class SecurityConfig {
 
     private static JwtAuthenticationConverter roleConverter() {
         var authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName(TokenService.ROLE_CLAIM);
+        authorities.setAuthoritiesClaimName(Actor.ROLE_CLAIM);
         authorities.setAuthorityPrefix("ROLE_");
         var converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(authorities);

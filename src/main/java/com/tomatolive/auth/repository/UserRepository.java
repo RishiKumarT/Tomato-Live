@@ -1,10 +1,11 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.repository;
 
+import com.tomatolive.auth.model.User;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmail(String email);
 

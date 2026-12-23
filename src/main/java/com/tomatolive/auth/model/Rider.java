@@ -1,4 +1,4 @@
-package com.tomatolive.auth;
+package com.tomatolive.auth.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -17,7 +17,7 @@ public class Rider {
     protected Rider() {
     }
 
-    Rider(UUID userId, int capacity) {
+    public Rider(UUID userId, int capacity) {
         this.userId = userId;
         this.capacity = capacity;
     }
