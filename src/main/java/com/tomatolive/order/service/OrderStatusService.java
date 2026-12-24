@@ -9,6 +9,7 @@ import com.tomatolive.order.repository.OrderEventRepository;
 import com.tomatolive.order.repository.OrderRepository;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -36,5 +37,15 @@ public class OrderStatusService {
         }
         events.save(new OrderEvent(order, actor));
         return OrderResponse.of(order);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void applyPayment(Order order) {
+        if (!order.awaitsPayment()) {
+            order.markRefundDue();
+            return;
+        }
+        order.moveTo(OrderStatus.ACCEPTED);
+        events.save(OrderEvent.bySystem(order));
     }
 }

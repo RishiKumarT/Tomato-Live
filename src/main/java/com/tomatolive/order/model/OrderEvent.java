@@ -1,7 +1,6 @@
 package com.tomatolive.order.model;
 
 import com.tomatolive.auth.model.Actor;
-import com.tomatolive.auth.model.Role;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -27,8 +26,7 @@ public class OrderEvent {
 
     private UUID actorId;
 
-    @Enumerated(EnumType.STRING)
-    private Role actorRole;
+    private String actorRole;
 
     private Instant createdAt;
 
@@ -36,10 +34,18 @@ public class OrderEvent {
     }
 
     public OrderEvent(Order order, Actor actor) {
+        this(order, actor.id(), actor.role().name());
+    }
+
+    private OrderEvent(Order order, UUID actorId, String actorRole) {
         this.orderId = order.getId();
         this.status = order.getStatus();
-        this.actorId = actor.id();
-        this.actorRole = actor.role();
+        this.actorId = actorId;
+        this.actorRole = actorRole;
         this.createdAt = Instant.now();
+    }
+
+    public static OrderEvent bySystem(Order order) {
+        return new OrderEvent(order, null, "SYSTEM");
     }
 }

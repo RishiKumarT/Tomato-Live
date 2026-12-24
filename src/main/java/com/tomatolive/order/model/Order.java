@@ -47,6 +47,8 @@ public class Order {
     private String requestHash;
 
     private String cancelReason;
+    private boolean refundDue;
+
     private Instant createdAt;
     private Instant acceptedAt;
     private Instant readyAt;
@@ -104,6 +106,15 @@ public class Order {
     public void cancel(String reason) {
         moveTo(OrderStatus.CANCELLED);
         cancelReason = reason;
+        refundDue = refundDue || acceptedAt != null;
+    }
+
+    public boolean awaitsPayment() {
+        return status == OrderStatus.PLACED;
+    }
+
+    public void markRefundDue() {
+        refundDue = true;
     }
 
     private static Instant now() {
@@ -144,6 +155,10 @@ public class Order {
 
     public String getCancelReason() {
         return cancelReason;
+    }
+
+    public boolean isRefundDue() {
+        return refundDue;
     }
 
     public Instant getCreatedAt() {
