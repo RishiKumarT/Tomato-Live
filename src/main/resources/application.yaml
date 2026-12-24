@@ -22,6 +22,13 @@ spring:
     properties:
       hibernate:
         jdbc.batch_size: 100
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6380}
+      timeout: 2s
+      connect-timeout: 2s
+      repositories:
+        enabled: false
   jackson:
     property-naming-strategy: SNAKE_CASE
     deserialization:
@@ -60,6 +67,16 @@ app:
     ttl: 24h
   eval:
     enabled: ${EVAL_ENABLED:false}
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
+    timestamp-tolerance: 5m
+  location:
+    online-window: 60s
+    forget-after: 1h
+    forget-interval: 5m
+  orders:
+    unpaid-timeout: 15m
+    unpaid-check-interval: 30s
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

@@ -14,12 +14,24 @@ services:
       interval: 3s
       retries: 20
 
+  redis:
+    image: redis:8.12-alpine
+    command: redis-server --save "" --appendonly no
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
   app:
     build: .
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/tomato
       DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env first}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?copy .env.example to .env first}
       EVAL_ENABLED: ${EVAL_ENABLED:-false}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
@@ -27,6 +39,8 @@ services:
       - "8080:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     restart: unless-stopped
 

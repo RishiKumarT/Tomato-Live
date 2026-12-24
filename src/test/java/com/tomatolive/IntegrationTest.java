@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Import;
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "app.jwt.secret=" + IntegrationTest.JWT_SECRET,
+        "app.payment.webhook-secret=" + IntegrationTest.WEBHOOK_SECRET,
         "app.eval.enabled=true",
         "app.admin.email=" + IntegrationTest.ADMIN_EMAIL,
         "app.admin.password=" + IntegrationTest.ADMIN_PASSWORD,
@@ -22,6 +23,7 @@ import org.springframework.context.annotation.Import;
 public @interface IntegrationTest {
 
     String JWT_SECRET = "test-only-secret-test-only-secret-1234";
+    String WEBHOOK_SECRET = "test-only-webhook-secret";
     String ADMIN_EMAIL = "admin@test.local";
     String ADMIN_PASSWORD = "test-only-admin-password";
 }
