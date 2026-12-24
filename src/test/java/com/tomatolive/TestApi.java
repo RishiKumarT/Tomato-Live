@@ -1,14 +1,22 @@
 package com.tomatolive;
 
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 public class TestApi {
+
+    public static final String ORDER_TOTAL = "561.00";
 
     private final RestTestClient http;
 
@@ -63,6 +71,47 @@ public class TestApi {
                 .expectStatus().isCreated().expectBody(Map.class).returnResult().getResponseBody().get("id").toString());
     }
 
+    public UUID acceptedOrder(TestActor customer, TestActor restaurant) {
+        UUID order = placeOrder(customer, restaurant);
+        webhook(paymentBody("paid-" + order, order, ORDER_TOTAL)).expectStatus().isOk();
+        return order;
+    }
+
+    public static String paymentBody(String eventId, UUID orderId, String amount) {
+        return """
+                {"id": "%s", "type": "payment.succeeded", "data": {"order_id": "%s", "amount": %s}}"""
+                .formatted(eventId, orderId, amount);
+    }
+
+    public RestTestClient.ResponseSpec webhook(String body) {
+        return webhook(body, sign(Instant.now().getEpochSecond(), body));
+    }
+
+    public RestTestClient.ResponseSpec webhook(String body, String signature) {
+        return http.post().uri("/api/payments/webhook").contentType(MediaType.APPLICATION_JSON)
+                .headers(headers -> {
+                    if (signature != null) {
+                        headers.set("X-Signature", signature);
+                    }
+                })
+                .body(body.getBytes(StandardCharsets.UTF_8)).exchange();
+    }
+
+    public static String sign(long timestamp, String body) {
+        return sign(IntegrationTest.WEBHOOK_SECRET, timestamp, body);
+    }
+
+    public static String sign(String secret, long timestamp, String body) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] hmac = mac.doFinal((timestamp + "." + body).getBytes(StandardCharsets.UTF_8));
+            return "t=" + timestamp + ",v1=" + HexFormat.of().formatHex(hmac);
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     public RestTestClient.ResponseSpec setStatus(UUID orderId, String token, String status) {
         return post("/api/orders/" + orderId + "/status", token, "{\"status\": \"" + status + "\"}");
     }
@@ -84,6 +133,11 @@ public class TestApi {
         if (token != null) {
             headers.setBearerAuth(token);
         }
+    }
+
+    public static String outcomeOf(RestTestClient.ResponseSpec response) {
+        return response.expectStatus().isOk().expectBody(Map.class).returnResult().getResponseBody()
+                .get("outcome").toString();
     }
 
     public static int statusOf(RestTestClient.ResponseSpec response) {

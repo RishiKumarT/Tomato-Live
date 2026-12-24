@@ -56,7 +56,8 @@ class OrderStatusTest {
 
         assertThat(jdbc.sql("SELECT status || ' ' || actor_role FROM order_events WHERE order_id = ? ORDER BY id")
                 .param(order).query(String.class).list())
-                .containsExactly("PLACED CUSTOMER", "READY RESTAURANT", "PICKED_UP RIDER", "DELIVERED RIDER");
+                .containsExactly("PLACED CUSTOMER", "ACCEPTED SYSTEM", "READY RESTAURANT",
+                        "PICKED_UP RIDER", "DELIVERED RIDER");
     }
 
     @Test
@@ -130,9 +131,7 @@ class OrderStatusTest {
     }
 
     private UUID acceptedOrder() {
-        UUID order = api.placeOrder(customer, restaurant);
-        jdbc.sql("UPDATE orders SET status = 'ACCEPTED', accepted_at = now() WHERE id = ?").param(order).update();
-        return order;
+        return api.acceptedOrder(customer, restaurant);
     }
 
     private void assignRider(UUID order) {

@@ -130,6 +130,7 @@ class OrderCreationTest {
             "250.50 -> 1.999",
             "250.50 -> null",
             "'Biryani' -> ''",
+            "Biryani -> Biry\\u0000ani",
             "17.41 -> 95",
             "'restaurant_id' -> 'other'"})
     void rejectsInvalidOrders(String change) {

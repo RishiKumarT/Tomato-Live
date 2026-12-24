@@ -73,8 +73,9 @@ erDiagram
 stops it exceeding capacity; tests also compare it with the real count, because
 a CHECK cannot detect a counter that has drifted.
 
-Redis: `riders:geo` (positions), `riders:seen` (last ping per rider), and
-pub/sub channels per order and per rider.
+Redis: `riders:geo` (positions), `riders:seen` (when the server last heard from
+each rider), `riders:recorded` (`recorded_at` of the newest ping), and pub/sub
+channels per order and per rider.
 
 ## API
 
@@ -92,6 +93,7 @@ pub/sub channels per order and per rider.
 | `POST /api/riders/{id}/offers/{offerId}/accept` | that rider |
 | `POST /api/payments/webhook` | signature |
 | `POST /api/support/ask` | customer |
+| `GET /api/ops/riders/nearby` | admin |
 | `GET /api/ops/delays` | admin |
 | `/docs`, `/actuator/health` | public |
 
@@ -171,8 +173,9 @@ rider per transaction, which avoids deadlocks.
 
 A ping runs one Redis Lua script, which Redis executes without interleaving
 other commands: if the ping is older than the stored one, ignore it; otherwise
-save the position and time. No SQL runs per ping. Queries drop riders not seen
-for 60 seconds, so going offline does not depend on a cleanup job.
+save the position and time. No SQL runs per ping. Searches skip riders not heard
+from for 60 seconds, so going offline does not depend on a cleanup job. Order is
+judged by the phone's `recorded_at`, silence by the server's clock.
 
 ## Tracking and ETA
 
@@ -186,9 +189,14 @@ for 60 seconds, so going offline does not depend on a cleanup job.
 ## Payments
 
 Verify the HMAC over the raw bytes with `MessageDigest.isEqual`, then the
-timestamp, then parse. In one transaction: insert the event id (a conflict means
-replay, so return 200), lock the order, compare the amount, move to ACCEPTED.
-A rejected event rolls back, so a corrected retry is not mistaken for a replay.
+timestamp, then parse. In one transaction: lock the order, compare the amount,
+insert the event id (a conflict means replay, so return 200), move to ACCEPTED.
+A rejected event is never stored, so a corrected retry is not mistaken for a
+replay. A payment for an order that is not PLACED sets `refund_due`, and so does
+cancelling a paid order.
+
+Every 30 seconds a job cancels orders unpaid for 15 minutes. It locks them with
+`SKIP LOCKED`, so it never blocks a payment in progress.
 
 ## AI support
 

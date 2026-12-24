@@ -62,8 +62,9 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/", "/docs/**", "/swagger-ui/**", "/openapi.json/**",
                                 "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
-                                "/api/eval/actors").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
+                                "/api/eval/actors", "/api/payments/webhook").permitAll()
+                        .requestMatchers("/api/admin/**", "/api/ops/**").hasRole(Role.ADMIN.name())
+                        .requestMatchers("/api/riders/**").hasRole(Role.RIDER.name())
                         .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(Role.CUSTOMER.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth

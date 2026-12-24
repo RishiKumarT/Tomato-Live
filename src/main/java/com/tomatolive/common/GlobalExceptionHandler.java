@@ -1,10 +1,13 @@
 package com.tomatolive.common;
 
 import com.tomatolive.common.ErrorResponse.FieldIssue;
+import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -22,6 +25,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final String INVALID_DATA_STATES = "22";
 
     @ExceptionHandler
     ResponseEntity<Object> handle(ApiException ex) {
@@ -29,11 +33,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(ErrorResponse.of(ex.code(), ex.getMessage(), ex.details()));
     }
 
-    @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
-    ResponseEntity<Object> handleDatabaseDown(Exception ex) {
-        log.error("Database unavailable", ex);
+    @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class,
+            QueryTimeoutException.class})
+    ResponseEntity<Object> handleStoreDown(Exception ex) {
+        log.error("PostgreSQL or Redis unavailable", ex);
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ErrorResponse.of("SERVICE_UNAVAILABLE", "Temporarily unavailable, please retry"));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> handleRejectedByDatabase(DataIntegrityViolationException ex) {
+        if (ex.getMostSpecificCause() instanceof SQLException cause && cause.getSQLState() != null
+                && cause.getSQLState().startsWith(INVALID_DATA_STATES)) {
+            return ResponseEntity.badRequest()
+                    .body(ErrorResponse.of("MALFORMED_REQUEST", "A value cannot be stored, for example a null character"));
+        }
+        return handleUnexpected(ex);
     }
 
     @ExceptionHandler
