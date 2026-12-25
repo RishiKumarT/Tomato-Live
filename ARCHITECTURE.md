@@ -250,6 +250,19 @@ Delay reasons are set by rules, not by the model, from the time each step took:
 | SSE | Tracking is one-way | WebSocket: more protocol for no gain |
 | Direct LLM calls | The tool loop stays visible | Spring AI |
 
+## Measured behaviour
+
+`simulator/Simulator.java` drives the public API with 100 moving riders that
+carry up to two orders each. Riders send every accept twice and take 5% of offers
+too late. One app instance on a laptop:
+
+| | 200 orders in 60 s | 300 orders in 120 s |
+|---|---|---|
+| Delivered | 200 | 300 |
+| Two riders for one order, or a rider over capacity | 0 | 0 |
+| Late accepts rejected | 13 of 13 | 14 of 14 |
+| READY to first offer, p95 | 0.30 s | 0.27 s |
+
 ## Trade-offs
 
 - A database queue is simpler and atomic, but has a lower ceiling than a broker.
