@@ -55,6 +55,7 @@ public class Order {
     private Instant pickedUpAt;
     private Instant deliveredAt;
     private Instant cancelledAt;
+    private Instant promisedAt;
 
     @ElementCollection
     @CollectionTable(name = "order_items", joinColumns = @JoinColumn(name = "order_id"))
@@ -107,6 +108,14 @@ public class Order {
         moveTo(OrderStatus.CANCELLED);
         cancelReason = reason;
         refundDue = refundDue || acceptedAt != null;
+    }
+
+    public void promiseDeliveryBy(Instant time) {
+        promisedAt = time.truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    public Instant getPromisedAt() {
+        return promisedAt;
     }
 
     public boolean awaitsRider() {

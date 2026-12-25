@@ -11,6 +11,7 @@ import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,7 +30,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<Object> handle(ApiException ex) {
-        return ResponseEntity.status(ex.status())
+        return json(ex.status())
                 .body(ErrorResponse.of(ex.code(), ex.getMessage(), ex.details()));
     }
 
@@ -37,7 +38,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             QueryTimeoutException.class})
     ResponseEntity<Object> handleStoreDown(Exception ex) {
         log.error("PostgreSQL or Redis unavailable", ex);
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        return json(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ErrorResponse.of("SERVICE_UNAVAILABLE", "Temporarily unavailable, please retry"));
     }
 
@@ -45,7 +46,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> handleRejectedByDatabase(DataIntegrityViolationException ex) {
         if (ex.getMostSpecificCause() instanceof SQLException cause && cause.getSQLState() != null
                 && cause.getSQLState().startsWith(INVALID_DATA_STATES)) {
-            return ResponseEntity.badRequest()
+            return json(HttpStatus.BAD_REQUEST)
                     .body(ErrorResponse.of("MALFORMED_REQUEST", "A value cannot be stored, for example a null character"));
         }
         return handleUnexpected(ex);
@@ -59,7 +60,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ResponseEntity<Object> handleUnexpected(Exception ex) {
         log.error("Unhandled exception", ex);
-        return ResponseEntity.internalServerError()
+        return json(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of("INTERNAL_ERROR", "Something went wrong"));
     }
 
@@ -69,21 +70,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<FieldIssue> details = ex.getFieldErrors().stream()
                 .map(error -> new FieldIssue(toSnakeCase(error.getField()), error.getDefaultMessage()))
                 .toList();
-        return ResponseEntity.badRequest()
+        return json(HttpStatus.BAD_REQUEST)
                 .body(ErrorResponse.of("VALIDATION_FAILED", "Request validation failed", details));
     }
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return ResponseEntity.badRequest()
+        return json(HttpStatus.BAD_REQUEST)
                 .body(ErrorResponse.of("MALFORMED_REQUEST", "Body is missing, is not valid JSON, or has a wrong type"));
     }
 
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        return ResponseEntity.status(status).headers(headers).body(forStatus(status.value()));
+        return json(status).headers(headers).body(forStatus(status.value()));
+    }
+
+    private static ResponseEntity.BodyBuilder json(HttpStatusCode status) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON);
     }
 
     static ErrorResponse forStatus(int value) {

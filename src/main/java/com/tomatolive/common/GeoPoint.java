@@ -10,6 +10,15 @@ public record GeoPoint(
         @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng) {
 
     private static final double KM_PER_DEGREE_LAT = 111.32;
+    private static final double EARTH_DIAMETER_KM = 12742;
+
+    public double distanceKm(GeoPoint other) {
+        double dLat = Math.toRadians(other.lat - lat);
+        double dLng = Math.toRadians(other.lng - lng);
+        double h = Math.pow(Math.sin(dLat / 2), 2)
+                + Math.cos(Math.toRadians(lat)) * Math.cos(Math.toRadians(other.lat)) * Math.pow(Math.sin(dLng / 2), 2);
+        return EARTH_DIAMETER_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
 
     public GeoPoint randomPointWithin(double radiusKm) {
         var random = ThreadLocalRandom.current();

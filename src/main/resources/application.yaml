@@ -74,6 +74,13 @@ app:
     online-window: 60s
     forget-after: 1h
     forget-interval: 5m
+  tracking:
+    speed-kmh: 25
+    detour-factor: 1.3
+    preparation-time: 15m
+    finding-rider-time: 5m
+    promise-margin: 10m
+    refresh-interval: 10s
   dispatch:
     radius-km: 15
     offer-ttl: 30s

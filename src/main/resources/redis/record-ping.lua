@@ -12,4 +12,5 @@ end
 
 redis.call('GEOADD', KEYS[1], lng, lat, rider)
 redis.call('ZADD', KEYS[2], string.format('%.0f', now), rider)
+redis.call('PUBLISH', ARGV[5], rider .. ' ' .. lng .. ' ' .. lat .. ' ' .. string.format('%.0f', now))
 return 1

@@ -5,10 +5,12 @@ import com.tomatolive.common.GeoPoint;
 import com.tomatolive.location.config.LocationProperties;
 import com.tomatolive.location.dto.LocationPing;
 import com.tomatolive.location.dto.NearbyRider;
+import com.tomatolive.location.dto.RiderPosition;
 import com.tomatolive.location.repository.RiderLocationRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -41,6 +43,10 @@ public class RiderLocationService {
 
     public Set<UUID> silentFor(Duration silence, Set<UUID> riders) {
         return locations.silentFor(silence, riders);
+    }
+
+    public Map<UUID, RiderPosition> positions(Set<UUID> riders) {
+        return locations.positions(riders);
     }
 
     public void placeNear(List<UUID> riders, GeoPoint near) {

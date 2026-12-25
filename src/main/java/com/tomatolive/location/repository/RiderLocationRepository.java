@@ -2,9 +2,11 @@ package com.tomatolive.location.repository;
 
 import com.tomatolive.common.GeoPoint;
 import com.tomatolive.location.dto.NearbyRider;
+import com.tomatolive.location.dto.RiderPosition;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class RiderLocationRepository {
 
+    public static final String PINGS_CHANNEL = "riders:pings";
+
     private static final List<String> KEYS = List.of("riders:geo", "riders:seen", "riders:recorded");
     private static final double MAX_REDIS_LATITUDE = 85;
 
@@ -27,6 +31,9 @@ public class RiderLocationRepository {
     @SuppressWarnings("rawtypes")
     private static final RedisScript<List> SILENT_RIDERS = script("silent-riders", List.class);
 
+    @SuppressWarnings("rawtypes")
+    private static final RedisScript<List> RIDER_POSITIONS = script("rider-positions", List.class);
+
     private final StringRedisTemplate redis;
 
     RiderLocationRepository(StringRedisTemplate redis) {
@@ -36,7 +43,8 @@ public class RiderLocationRepository {
     public boolean record(UUID rider, double lat, double lng, Instant recordedAt) {
         String recorded = recordedAt == null ? "" : String.valueOf(recordedAt.toEpochMilli());
         return redis.execute(RECORD_PING, KEYS,
-                rider.toString(), String.valueOf(lng), String.valueOf(lat), recorded) == 1;
+                rider.toString(), String.valueOf(lng), String.valueOf(lat), recorded,
+                PINGS_CHANNEL) == 1;
     }
 
     @SuppressWarnings("unchecked")
@@ -55,6 +63,13 @@ public class RiderLocationRepository {
                 riders.stream().map(UUID::toString)).toArray();
         List<String> silent = redis.execute(SILENT_RIDERS, KEYS, arguments);
         return silent.stream().map(UUID::fromString).collect(Collectors.toSet());
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<UUID, RiderPosition> positions(Set<UUID> riders) {
+        List<String> found = redis.execute(RIDER_POSITIONS, KEYS, riders.stream().map(UUID::toString).toArray());
+        return found.stream().map(RiderPosition::parse)
+                .collect(Collectors.toMap(RiderPosition::riderId, position -> position));
     }
 
     public long forgetSilentFor(Duration silence) {
