@@ -78,7 +78,9 @@ public class TestApi {
     }
 
     public UUID placeOrder(TestActor customer, TestActor restaurant) {
-        return UUID.fromString(placeOrder(customer, UUID.randomUUID().toString(), orderBody(restaurant))
+        String body = orderBody(restaurant).replace("17.41", String.valueOf(center.lat() + 0.03))
+                .replace("78.42", center.lng().toString());
+        return UUID.fromString(placeOrder(customer, UUID.randomUUID().toString(), body)
                 .expectStatus().isCreated().expectBody(Map.class).returnResult().getResponseBody().get("id").toString());
     }
 
