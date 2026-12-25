@@ -73,7 +73,8 @@ class SecurityConfig {
                                 "/api/eval/actors", "/api/payments/webhook").permitAll()
                         .requestMatchers("/api/admin/**", "/api/ops/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/riders/**").hasRole(Role.RIDER.name())
-                        .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(Role.CUSTOMER.name())
+                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/support/ask")
+                        .hasRole(Role.CUSTOMER.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenResolver(SecurityConfig::findToken)

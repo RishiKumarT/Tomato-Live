@@ -217,11 +217,17 @@ Every 30 seconds a job cancels orders unpaid for 15 minutes. It locks them with
 
 ## AI support
 
-The model may call `get_order_status` and `get_delay_reason`. The server supplies
-the customer id from the JWT, never from the model, so prompt injection cannot
-reach another customer's order. `status`, `eta` and `delay_reason` in the
-response come from the database. An answer that names a different status is
-replaced by the template. Each provider has a timeout; the template is last.
+The model may call `get_order_status` and `get_delay_reason`. Neither takes an
+argument: the order is chosen and its owner checked before the model is asked, so
+prompt injection cannot reach another customer's order. `status`, `eta` and
+`delay_reason` in the response come from the database. An answer that claims
+another status, a number not in the facts, a link or a refund is replaced by the
+template. Providers are tried in order (Groq, Gemini), each with a timeout and a
+pause after a failure; the template is last.
+
+Delay reasons are set by rules, not by the model, from the time each step took:
+`PAYMENT_PENDING`, `RESTAURANT_DELAY`, `NO_RIDER_AVAILABLE`, `RIDER_REASSIGNED`,
+`RIDER_DELAYED`, `RIDER_OFFLINE`, `NONE`.
 
 ## Failures
 

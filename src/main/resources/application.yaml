@@ -81,6 +81,20 @@ app:
     finding-rider-time: 5m
     promise-margin: 10m
     refresh-interval: 10s
+  support:
+    connect-timeout: 2s
+    read-timeout: 6s
+    total-timeout: 12s
+    pause-after-failure: 30s
+    providers:
+      - name: groq
+        url: https://api.groq.com/openai/v1
+        api-key: ${GROQ_API_KEY:}
+        model: ${GROQ_MODEL:openai/gpt-oss-120b}
+      - name: gemini
+        url: https://generativelanguage.googleapis.com/v1beta/openai
+        api-key: ${GEMINI_API_KEY:}
+        model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
   dispatch:
     radius-km: 15
     offer-ttl: 30s
