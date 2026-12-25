@@ -66,7 +66,7 @@ erDiagram
 | `order_items` | name, quantity, price |
 | `order_events` | what changed, who did it, when; source for delay reasons |
 | `offers` | status PENDING, ACCEPTED, EXPIRED, WITHDRAWN, RELEASED; `round`; `expires_at`. **Unique `order_id` where PENDING; unique `order_id` where ACCEPTED** |
-| `dispatch_queue` | `order_id` as primary key, `ready_at`, `run_at`, `lease_until`, `attempts` |
+| `dispatch_queue` | `order_id` as primary key, `ready_at`, `run_at` (when to look at it next), `round` |
 | `payment_events` | provider event id as **primary key**, amount, outcome |
 
 `active_load` = pending offers + assigned orders not yet delivered. The CHECK
@@ -119,7 +119,7 @@ stateDiagram-v2
 | READY to PICKED_UP to DELIVERED | the assigned rider |
 | Cancel from PLACED | customer, restaurant, admin, or the system after 15 unpaid minutes |
 | Cancel from ACCEPTED | customer, restaurant, admin |
-| Cancel from READY | restaurant, admin |
+| Cancel from READY | restaurant, admin, or the system after 10 minutes without a rider |
 | Cancel from PICKED_UP | admin |
 
 Every change locks the order row (`SELECT ... FOR UPDATE`), checks the rule,
@@ -133,9 +133,9 @@ inserted in the transaction that sets READY, so the two cannot disagree.
 
 **Worker** (every 200 ms, on every instance):
 1. Claim due rows, oldest `ready_at` first, with `FOR UPDATE SKIP LOCKED`, and
-   set a 10-second lease. `SKIP LOCKED` lets several workers take different rows
+   move `run_at` 10 seconds ahead as a lease. `SKIP LOCKED` lets several workers take different rows
    without waiting on each other.
-2. Read online riders from Redis, nearest first. Drop those with no free
+2. Read online riders within 15 km from Redis, nearest first. Drop those with no free
    capacity or already tried this round.
 3. In one short transaction per candidate: lock the order; confirm it is READY,
    unassigned and has no live offer; mark an overdue offer EXPIRED and free its
@@ -147,9 +147,16 @@ inserted in the transaction that sets READY, so the two cannot disagree.
    One row updated: insert the offer and set `run_at = expires_at`, so the same
    queue row wakes the worker at the timeout. Zero rows: roll back and try the
    next rider.
-4. All eligible riders tried: start a new round. None free: retry in 2 seconds.
+4. All eligible riders tried: start a new round. None free: retry
+   in 2 to 15 seconds, longer for orders that have waited longer.
 
 When a slot frees up, the oldest waiting rows are made due immediately.
+
+If an assigned rider is silent for 5 minutes before pickup, the offer becomes
+RELEASED and the order returns to the queue.
+
+An order that waits 10 minutes in the queue without a rider is cancelled by the
+system and marked refund due. An open offer is always allowed to finish first.
 
 **Accept:**
 1. Lock the order, then the offer.

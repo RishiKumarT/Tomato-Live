@@ -109,6 +109,22 @@ public class Order {
         refundDue = refundDue || acceptedAt != null;
     }
 
+    public boolean awaitsRider() {
+        return status == OrderStatus.READY && riderId == null;
+    }
+
+    public boolean isWaitingForPickupBy(UUID rider) {
+        return status == OrderStatus.READY && rider.equals(riderId);
+    }
+
+    public void assignRider(UUID rider) {
+        riderId = rider;
+    }
+
+    public void unassignRider() {
+        riderId = null;
+    }
+
     public boolean awaitsPayment() {
         return status == OrderStatus.PLACED;
     }

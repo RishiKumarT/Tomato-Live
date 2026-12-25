@@ -1,8 +1,6 @@
 package com.tomatolive.order.service;
 
 import com.tomatolive.order.model.Order;
-import com.tomatolive.order.model.OrderEvent;
-import com.tomatolive.order.repository.OrderEventRepository;
 import com.tomatolive.order.repository.OrderRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,13 +19,13 @@ public class UnpaidOrderJob {
     private static final int BATCH_SIZE = 500;
 
     private final OrderRepository orders;
-    private final OrderEventRepository events;
+    private final OrderStatusService statuses;
     private final Duration timeout;
 
-    UnpaidOrderJob(OrderRepository orders, OrderEventRepository events,
+    UnpaidOrderJob(OrderRepository orders, OrderStatusService statuses,
             @Value("${app.orders.unpaid-timeout}") Duration timeout) {
         this.orders = orders;
-        this.events = events;
+        this.statuses = statuses;
         this.timeout = timeout;
     }
 
@@ -36,8 +34,7 @@ public class UnpaidOrderJob {
     public void cancelUnpaidOrders() {
         List<Order> unpaid = orders.lockUnpaidBefore(Instant.now().minus(timeout), BATCH_SIZE);
         for (Order order : unpaid) {
-            order.cancel("Payment was not received in time");
-            events.save(OrderEvent.bySystem(order));
+            statuses.cancelBySystem(order, "Payment was not received in time");
         }
         if (!unpaid.isEmpty()) {
             log.info("Cancelled {} unpaid orders", unpaid.size());

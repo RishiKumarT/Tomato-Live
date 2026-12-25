@@ -24,4 +24,18 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             ORDER BY created_at LIMIT ?2
             FOR UPDATE SKIP LOCKED""")
     List<Order> lockUnpaidBefore(Instant cutoff, int limit);
+
+    interface Assignment {
+
+        UUID getId();
+
+        UUID getRiderId();
+    }
+
+    @Query("select o.id as id, o.riderId as riderId from Order o where o.status = READY and o.riderId is not null")
+    List<Assignment> findAssignedBeforePickup();
+
+    @Query(nativeQuery = true, value = """
+            SELECT EXISTS (SELECT 1 FROM offers WHERE order_id = ?1 AND rider_id = ?2 AND status = 'PENDING')""")
+    boolean isOfferedTo(UUID id, UUID rider);
 }

@@ -1,6 +1,7 @@
 package com.tomatolive.order.service;
 
 import com.tomatolive.auth.model.Actor;
+import com.tomatolive.auth.model.Role;
 import com.tomatolive.auth.repository.RestaurantRepository;
 import com.tomatolive.common.ApiException;
 import com.tomatolive.order.dto.CreateOrderRequest;
@@ -57,7 +58,13 @@ public class OrderService {
     }
 
     public OrderResponse get(Actor actor, UUID id) {
-        return transaction.execute(tx -> OrderResponse.of(requireVisible(orders.findById(id), actor)));
+        return transaction.execute(tx -> {
+            Optional<Order> order = orders.findById(id);
+            if (order.isPresent() && actor.role() == Role.RIDER && orders.isOfferedTo(id, actor.id())) {
+                return OrderResponse.of(order.get());
+            }
+            return OrderResponse.of(requireVisible(order, actor));
+        });
     }
 
     static Order requireVisible(Optional<Order> found, Actor actor) {
