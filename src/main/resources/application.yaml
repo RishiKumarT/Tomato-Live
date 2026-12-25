@@ -74,6 +74,14 @@ app:
     online-window: 60s
     forget-after: 1h
     forget-interval: 5m
+  dispatch:
+    radius-km: 15
+    offer-ttl: 30s
+    lease: 10s
+    reassign-after: 5m
+    give-up-after: 10m
+    poll-interval: 200ms
+    silent-rider-interval: 30s
   orders:
     unpaid-timeout: 15m
     unpaid-check-interval: 30s
