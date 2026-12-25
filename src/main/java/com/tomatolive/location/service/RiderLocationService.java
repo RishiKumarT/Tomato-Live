@@ -9,6 +9,7 @@ import com.tomatolive.location.repository.RiderLocationRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,10 @@ public class RiderLocationService {
 
     public List<NearbyRider> nearestOnline(GeoPoint center, double radiusKm, int limit) {
         return locations.nearest(center, radiusKm, properties.onlineWindow(), limit);
+    }
+
+    public Set<UUID> silentFor(Duration silence, Set<UUID> riders) {
+        return locations.silentFor(silence, riders);
     }
 
     public void placeNear(List<UUID> riders, GeoPoint near) {

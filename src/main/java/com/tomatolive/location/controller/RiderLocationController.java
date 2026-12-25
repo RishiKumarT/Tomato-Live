@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,9 +39,7 @@ class RiderLocationController {
                     + "accepted=false. A rider silent for 60 seconds is offline.")
     @PostMapping("/api/riders/{id}/location")
     PingResponse ping(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody LocationPing ping) {
-        if (!Actor.from(jwt).id().equals(id)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "This is not your rider id");
-        }
+        Actor.from(jwt).requireId(id);
         return new PingResponse(locations.ping(id, ping));
     }
 

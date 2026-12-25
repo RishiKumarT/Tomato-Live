@@ -5,7 +5,10 @@ import com.tomatolive.location.dto.NearbyRider;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -21,6 +24,8 @@ public class RiderLocationRepository {
     private static final RedisScript<Long> FORGET_RIDERS = script("forget-riders", Long.class);
     @SuppressWarnings("rawtypes")
     private static final RedisScript<List> NEAREST_RIDERS = script("nearest-riders", List.class);
+    @SuppressWarnings("rawtypes")
+    private static final RedisScript<List> SILENT_RIDERS = script("silent-riders", List.class);
 
     private final StringRedisTemplate redis;
 
@@ -42,6 +47,14 @@ public class RiderLocationRepository {
         return found.stream().map(line -> line.split(" "))
                 .map(parts -> new NearbyRider(UUID.fromString(parts[0]), Double.parseDouble(parts[1])))
                 .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    public Set<UUID> silentFor(Duration silence, Set<UUID> riders) {
+        Object[] arguments = Stream.concat(Stream.of(String.valueOf(silence.toMillis())),
+                riders.stream().map(UUID::toString)).toArray();
+        List<String> silent = redis.execute(SILENT_RIDERS, KEYS, arguments);
+        return silent.stream().map(UUID::fromString).collect(Collectors.toSet());
     }
 
     public long forgetSilentFor(Duration silence) {

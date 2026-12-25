@@ -1,5 +1,6 @@
 package com.tomatolive;
 
+import com.tomatolive.common.GeoPoint;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.time.Instant;
@@ -7,7 +8,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.http.HttpHeaders;
@@ -19,9 +23,12 @@ public class TestApi {
     public static final String ORDER_TOTAL = "561.00";
 
     private final RestTestClient http;
+    private final GeoPoint center;
 
     public TestApi(RestTestClient http) {
         this.http = http;
+        var random = ThreadLocalRandom.current();
+        this.center = new GeoPoint(random.nextDouble(-60, 60), random.nextDouble(-170, 170));
     }
 
     public record TestActor(UUID id, String token) {
@@ -30,10 +37,14 @@ public class TestApi {
     @SuppressWarnings("unchecked")
     private TestActor create(String kind) {
         Map<String, List<Map<String, Object>>> body = post("/api/eval/actors", null, """
-                {"%s": 1, "near": {"lat": 17.4, "lng": 78.4}}""".formatted(kind))
+                {"%s": 1, "near": {"lat": %s, "lng": %s}}""".formatted(kind, center.lat(), center.lng()))
                 .expectStatus().isOk().expectBody(Map.class).returnResult().getResponseBody();
         var actor = body.get(kind).getFirst();
         return new TestActor(UUID.fromString((String) actor.get("id")), (String) actor.get("token"));
+    }
+
+    public GeoPoint center() {
+        return center;
     }
 
     public TestActor customer() {
@@ -75,6 +86,40 @@ public class TestApi {
         UUID order = placeOrder(customer, restaurant);
         webhook(paymentBody("paid-" + order, order, ORDER_TOTAL)).expectStatus().isOk();
         return order;
+    }
+
+    public UUID readyOrder(TestActor customer, TestActor restaurant) {
+        UUID order = acceptedOrder(customer, restaurant);
+        setStatus(order, restaurant.token(), "READY").expectStatus().isOk();
+        return order;
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<UUID, UUID> offersByOrder(TestActor rider) {
+        Map<String, List<Map<String, String>>> body = get("/api/riders/" + rider.id() + "/offers", rider.token())
+                .expectStatus().isOk().expectBody(Map.class).returnResult().getResponseBody();
+        return body.get("offers").stream().collect(Collectors.toMap(
+                offer -> UUID.fromString(offer.get("order_id")), offer -> UUID.fromString(offer.get("offer_id"))));
+    }
+
+    public UUID awaitOffer(TestActor rider, UUID order) {
+        Instant deadline = Instant.now().plusSeconds(10);
+        while (Instant.now().isBefore(deadline)) {
+            UUID offer = offersByOrder(rider).get(order);
+            if (offer != null) {
+                return offer;
+            }
+            LockSupport.parkNanos(20_000_000);
+        }
+        throw new AssertionError("Rider got no offer for order " + order);
+    }
+
+    public RestTestClient.ResponseSpec accept(TestActor rider, UUID offer) {
+        return post("/api/riders/" + rider.id() + "/offers/" + offer + "/accept", rider.token(), "");
+    }
+
+    public void assign(TestActor rider, UUID order) {
+        accept(rider, awaitOffer(rider, order)).expectStatus().isOk();
     }
 
     public static String paymentBody(String eventId, UUID orderId, String amount) {

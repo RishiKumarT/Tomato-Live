@@ -49,7 +49,7 @@ class OrderStatusTest {
         api.setStatus(order, restaurant.token(), "READY").expectStatus().isOk()
                 .expectBody().jsonPath("$.status").isEqualTo("READY").jsonPath("$.ready_at").isNotEmpty();
         api.setStatus(order, rider.token(), "PICKED_UP").expectStatus().isForbidden();
-        assignRider(order);
+        api.assign(rider, order);
         api.setStatus(order, rider.token(), "PICKED_UP").expectStatus().isOk();
         api.setStatus(order, rider.token(), "DELIVERED").expectStatus().isOk()
                 .expectBody().jsonPath("$.status").isEqualTo("DELIVERED");
@@ -116,12 +116,13 @@ class OrderStatusTest {
             for (int round = 0; round < ROUNDS; round++) {
                 UUID order = acceptedOrder();
                 api.setStatus(order, restaurant.token(), "READY").expectStatus().isOk();
-                assignRider(order);
+                api.assign(rider, order);
                 Callable<Integer> pickup = () -> statusOf(api.setStatus(order, rider.token(), "PICKED_UP"));
                 List<Integer> results = together(pool, IntStream.range(0, 8).mapToObj(i -> pickup).toList());
                 assertThat(results).as("round %d", round).containsOnlyOnce(200).allMatch(s -> s == 200 || s == 409);
                 assertThat(jdbc.sql("SELECT count(*) FROM order_events WHERE order_id = ? AND status = 'PICKED_UP'")
                         .param(order).query(Integer.class).single()).isOne();
+                api.setStatus(order, rider.token(), "DELIVERED").expectStatus().isOk();
             }
         }
     }
@@ -132,10 +133,6 @@ class OrderStatusTest {
 
     private UUID acceptedOrder() {
         return api.acceptedOrder(customer, restaurant);
-    }
-
-    private void assignRider(UUID order) {
-        jdbc.sql("UPDATE orders SET rider_id = ? WHERE id = ?").params(rider.id(), order).update();
     }
 
     private String statusInDatabase(UUID order) {
