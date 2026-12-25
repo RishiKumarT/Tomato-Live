@@ -50,13 +50,18 @@ public class TrackingService {
         }
     }
 
-    void requireMayTrack(Actor actor, UUID orderId) {
+    public void requireMayTrack(Actor actor, UUID orderId) {
         OrderFacts order = orders.find(List.of(orderId)).stream().findFirst().orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found"));
         boolean owner = actor.role() == Role.CUSTOMER && order.customerId().equals(actor.id());
         if (!owner && actor.role() != Role.ADMIN) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Only the customer may track this order");
         }
+    }
+
+    public Map<UUID, TrackingUpdate> current(Collection<UUID> orderIds) {
+        return load(orderIds).values().stream().map(this::describe)
+                .collect(Collectors.toMap(TrackingUpdate::orderId, update -> update));
     }
 
     Map<UUID, State> load(Collection<UUID> orderIds) {

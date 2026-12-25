@@ -1,0 +1,5 @@
+package com.tomatolive.support.model;
+
+public enum DelayReason {
+    PAYMENT_PENDING, RESTAURANT_DELAY, NO_RIDER_AVAILABLE, RIDER_REASSIGNED, RIDER_DELAYED, RIDER_OFFLINE, NONE
+}
