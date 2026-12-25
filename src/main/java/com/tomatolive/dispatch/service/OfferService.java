@@ -8,10 +8,12 @@ import com.tomatolive.dispatch.repository.OfferRepository;
 import com.tomatolive.dispatch.repository.OfferRepository.OfferRow;
 import com.tomatolive.dispatch.repository.OfferRepository.OfferStatus;
 import com.tomatolive.order.model.Order;
+import com.tomatolive.order.model.OrderRiderChanged;
 import com.tomatolive.order.repository.OrderRepository;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,13 +27,15 @@ public class OfferService {
     private final OfferRepository offers;
     private final DispatchQueueRepository queue;
     private final SlotRelease slotRelease;
+    private final ApplicationEventPublisher publisher;
 
     OfferService(OrderRepository orders, OfferRepository offers, DispatchQueueRepository queue,
-            SlotRelease slotRelease) {
+            SlotRelease slotRelease, ApplicationEventPublisher publisher) {
         this.orders = orders;
         this.offers = offers;
         this.queue = queue;
         this.slotRelease = slotRelease;
+        this.publisher = publisher;
     }
 
     public OffersResponse openFor(UUID rider) {
@@ -47,6 +51,7 @@ public class OfferService {
             offers.accept(offerId);
             order.assignRider(rider);
             queue.remove(orderId);
+            publisher.publishEvent(new OrderRiderChanged(order));
             log.info("Order {} accepted by rider {}", orderId, rider);
         } else if (offer.status() != OfferStatus.ACCEPTED) {
             throw new ApiException(HttpStatus.CONFLICT, "OFFER_NOT_AVAILABLE",
@@ -64,6 +69,7 @@ public class OfferService {
         offers.releaseAccepted(orderId).ifPresent(rider -> slotRelease.release(orderId, rider));
         order.unassignRider();
         queue.add(orderId, order.getReadyAt());
+        publisher.publishEvent(new OrderRiderChanged(order));
         log.warn("Order {} taken from silent rider {} and queued again", orderId, silentRider);
     }
 

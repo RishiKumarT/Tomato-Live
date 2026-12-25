@@ -74,8 +74,8 @@ stops it exceeding capacity; tests also compare it with the real count, because
 a CHECK cannot detect a counter that has drifted.
 
 Redis: `riders:geo` (positions), `riders:seen` (when the server last heard from
-each rider), `riders:recorded` (`recorded_at` of the newest ping), and pub/sub
-channels per order and per rider.
+each rider), `riders:recorded` (`recorded_at` of the newest ping), and the
+pub/sub channels `riders:pings` and `orders:changes`.
 
 ## API
 
@@ -188,12 +188,20 @@ judged by the phone's `recorded_at`, silence by the server's clock.
 
 ## Tracking and ETA
 
-1. On connect: check ownership, subscribe to Redis, then send a snapshot from
-   PostgreSQL. Subscribing first means no change falls between the two.
-2. Status changes are published after commit; pings are published per rider.
-3. Every 10 seconds each stream re-reads its order, so a lost message delays an
-   update but never loses it.
-4. Events: `snapshot`, `status`, `location` (with ETA), and heartbeat comments.
+1. On connect: check ownership, lock the order's entry in this instance, send a
+   snapshot from PostgreSQL, then add the stream. Updates wait for that lock, so
+   no change falls between the two.
+2. Every instance listens to two Redis channels and keeps what its own customers
+   follow. The ping script publishes positions. Order changes are published after
+   commit and only say "look again"; the state is read from PostgreSQL.
+3. Every 10 seconds all followed orders are read again, so a lost message delays
+   an update but never loses it.
+4. Events: `snapshot`, `status`, `location`. Each carries the whole state: status,
+   rider position, ETA and promised time.
+
+ETA = remaining legs x 1.3 at 25 km/h, plus remaining cooking time (15 minutes),
+plus the rider's earlier stops. `promised_at` is fixed at acceptance with 10
+minutes of margin and defines "late".
 
 ## Payments
 
