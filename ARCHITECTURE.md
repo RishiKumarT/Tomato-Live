@@ -132,7 +132,7 @@ Each READY order without a rider has exactly one `dispatch_queue` row. It is
 inserted in the transaction that sets READY, so the two cannot disagree.
 
 **Worker** (every 200 ms, on every instance):
-1. Claim due rows, oldest `ready_at` first, with `FOR UPDATE SKIP LOCKED`, and
+1. Claim due rows, longest due first, with `FOR UPDATE SKIP LOCKED`, and
    move `run_at` 10 seconds ahead as a lease. `SKIP LOCKED` lets several workers take different rows
    without waiting on each other.
 2. Read online riders within 15 km from Redis, nearest first. Drop those with no free
@@ -148,9 +148,11 @@ inserted in the transaction that sets READY, so the two cannot disagree.
    queue row wakes the worker at the timeout. Zero rows: roll back and try the
    next rider.
 4. All eligible riders tried: start a new round. None free: retry
-   in 2 to 15 seconds, longer for orders that have waited longer.
+   in 5 to 15 seconds, longer for orders that have waited longer.
 
-When a slot frees up, the oldest waiting rows are made due immediately.
+When a slot frees up, the three oldest waiting orders near it are made due
+immediately and go ahead of the rest. Everything else is taken in the order it
+became due, so orders nobody can take never hold up new ones.
 
 If an assigned rider is silent for 5 minutes before pickup, the offer becomes
 RELEASED and the order returns to the queue.

@@ -82,7 +82,7 @@ public class DispatchService {
             return Optional.empty();
         }
         offers.expireOverdue(orderId).ifPresent(rider -> {
-            slotRelease.release(rider);
+            slotRelease.release(orderId, rider);
             log.info("Offer for order {} to rider {} expired", orderId, rider);
         });
         if (offers.hasPending(orderId)) {

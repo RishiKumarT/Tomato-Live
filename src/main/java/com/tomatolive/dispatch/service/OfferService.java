@@ -61,7 +61,7 @@ public class OfferService {
         if (!order.isWaitingForPickupBy(silentRider)) {
             return;
         }
-        offers.releaseAccepted(orderId).ifPresent(slotRelease::release);
+        offers.releaseAccepted(orderId).ifPresent(rider -> slotRelease.release(orderId, rider));
         order.unassignRider();
         queue.add(orderId, order.getReadyAt());
         log.warn("Order {} taken from silent rider {} and queued again", orderId, silentRider);

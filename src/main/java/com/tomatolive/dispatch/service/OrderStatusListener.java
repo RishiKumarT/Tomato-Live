@@ -28,11 +28,11 @@ class OrderStatusListener {
         Order order = event.order();
         switch (order.getStatus()) {
             case READY -> queue.add(order.getId(), order.getReadyAt());
-            case DELIVERED -> slotRelease.release(order.getRiderId());
+            case DELIVERED -> slotRelease.release(order.getId(), order.getRiderId());
             case CANCELLED -> {
                 queue.remove(order.getId());
-                offers.withdrawPending(order.getId()).ifPresent(slotRelease::release);
-                offers.releaseAccepted(order.getId()).ifPresent(slotRelease::release);
+                offers.withdrawPending(order.getId()).ifPresent(rider -> slotRelease.release(order.getId(), rider));
+                offers.releaseAccepted(order.getId()).ifPresent(rider -> slotRelease.release(order.getId(), rider));
             }
             case PLACED, ACCEPTED, PICKED_UP -> { }
         }
