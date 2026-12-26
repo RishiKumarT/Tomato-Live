@@ -34,6 +34,7 @@ flowchart LR
 | `dispatch` | queue, offers, rider capacity |
 | `tracking` | SSE, ETA |
 | `support` | LLM client, tools, delay reasons |
+| `ratelimit` | request limits per user and address |
 | `common` | errors, config |
 
 Features come first, so each module stays in one place. Inside a module, classes
@@ -229,6 +230,14 @@ Delay reasons are set by rules, not by the model, from the time each step took:
 `PAYMENT_PENDING`, `RESTAURANT_DELAY`, `NO_RIDER_AVAILABLE`, `RIDER_REASSIGNED`,
 `RIDER_DELAYED`, `RIDER_OFFLINE`, `NONE`.
 
+## Rate limiting
+
+A token bucket per caller in Redis, taken by one atomic script, so the limit holds
+with several app instances. Users are counted by id, not by address, because many
+riders can share one address. Login and register are counted per address, and
+support questions have a lower limit of their own to protect the AI quota. The
+payment webhook and the eval hook are not limited. If Redis is down, requests pass.
+
 ## Failures
 
 | Failure | Result |
@@ -283,4 +292,5 @@ too late. One app instance on a laptop:
 | 7 | AI support and delay reasons | M7 |
 | 8 | Simulator: 200 and 300 orders | G2 |
 | 9 | Hosting, live check, README | Engineering |
-| 10+ | Rate limiting, batching, surge | Bonus |
+| 10 | Rate limiting | Bonus |
+| 11+ | Batching, surge | Bonus, if time allows |
