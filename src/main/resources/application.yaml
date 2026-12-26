@@ -70,6 +70,17 @@ app:
   payment:
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
     timestamp-tolerance: 5m
+  rate-limit:
+    pause-after-failure: 5s
+    login:
+      burst: 120
+      per-minute: 60
+    user:
+      burst: 600
+      per-minute: 3000
+    support:
+      burst: 20
+      per-minute: 20
   location:
     online-window: 60s
     forget-after: 1h
